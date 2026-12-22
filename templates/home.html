@@ -1,1 +1,19 @@
-<!-- templates folder -->
+{% extends "base.html" %}{% from "_cards.html" import cards, svg %}
+{% block body %}
+<div class="hero"><div class="w"><div><span class="pill">✦ THE PDF TOOLKIT</span><h1>Your all-in-one <span>PDF solution.</span></h1>
+<p class="sub">Merge, convert, edit, and do more with your PDFs. Find the right tool and get back to what matters.</p>
+<a class="btn" href="#all">Explore PDF tools →</a><div class="trust"><span>⚡ No installation</span><span>🛡 No account required</span></div></div>
+<svg class="art" viewBox="0 0 470 400" role="img" aria-label="PDF documents illustration"><circle cx="240" cy="210" r="140" fill="#fbd9ca" opacity=".7"/><circle cx="240" cy="210" r="165" fill="none" stroke="#ef6a4a" stroke-dasharray="3 6" opacity=".5"/>
+<rect x="270" y="70" width="140" height="190" rx="14" fill="#fff" stroke="#f3cdbd" transform="rotate(8 340 165)"/><rect x="120" y="90" width="150" height="210" rx="14" fill="#fff" stroke="#f3cdbd" transform="rotate(-6 195 195)"/>
+<g fill="#e9dcd5"><rect x="142" y="130" width="100" height="8" rx="4"/><rect x="142" y="152" width="80" height="8" rx="4"/><rect x="142" y="174" width="95" height="8" rx="4"/><rect x="142" y="196" width="60" height="8" rx="4"/></g>
+<rect x="150" y="225" width="96" height="40" rx="8" fill="#ef6a4a" transform="rotate(-6 198 245)"/><text x="198" y="252" text-anchor="middle" fill="#fff" font-weight="800" font-size="20" font-family="Inter,sans-serif" transform="rotate(-6 198 245)">PDF</text>
+<rect x="60" y="130" width="56" height="56" rx="14" fill="#fff" stroke="#f3cdbd"/><path d="M78 148l10 12 10-12M88 160v12" stroke="#ef6a4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<rect x="355" y="255" width="56" height="56" rx="14" fill="#fff" stroke="#f3cdbd"/><path d="M383 270l12 4v8c0 8-6 13-12 16-6-3-12-8-12-16v-8z" stroke="#ef6a4a" stroke-width="3" fill="none"/></svg></div></div>
+<div class="w"><div class="gt" style="margin-top:36px"><i class="t0">⚡</i>Popular tools</div>{{ cards(popular) }}
+{% include "_explore.html" %}
+<h2 class="big">Latest guides</h2><p class="lead">Practical tutorials for everyday PDF tasks.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">{% for g in guides %}<a class="card" href="/guides/{{ g.slug }}"><h3>{{ g.title }}</h3><p>{{ g.desc }}</p></a>{% endfor %}</div><p><a class="btn s" href="/guides" style="margin-top:16px">All guides →</a></p>
+<h2 class="big">How it works</h2><p class="lead">Three simple steps.</p><div class="how"><div><b>Choose a tool</b><p class="lead" style="margin:6px 0 0">Pick from our PDF tools.</p></div><div><b>Upload your file</b><p class="lead" style="margin:6px 0 0">Drag and drop or browse.</p></div><div><b>Download the result</b><p class="lead" style="margin:6px 0 0">Files are auto-deleted after processing.</p></div></div></div>
+<div class="why"><div class="w"><h2 class="big">Why choose MyPDFVilla</h2><ul class="lead"><li>Private: temporary files, auto-deleted within 30 minutes.</li><li>Urdu-aware: PDF to InPage extracts Urdu and English text (TXT + RTF) with OCR.</li><li>Honest: tools still in development are clearly labelled.</li><li>Works on phone, tablet and desktop.</li></ul>
+<h2 class="big">FAQ</h2><details><summary>Are my files safe?</summary><p>Yes. Files are stored privately under random names and deleted automatically.</p></details><details><summary>Does PDF to InPage create .inp files?</summary><p>No. It produces TXT and RTF output that you can use in InPage.</p></details></div></div>
+{% endblock %}
+
