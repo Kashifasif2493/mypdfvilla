@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% from "_cards.html" import cards %}
+{% block title %}{{ t.name }} Online – Free | MyPDFVilla{% endblock %}{% block desc %}{{ t.desc }} Free online {{ t.name }} tool by MyPDFVilla.{% endblock %}
+{% block head %}{% set faq_ld = [] %}{% for q,a in c.faq %}{% set _ = faq_ld.append({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}}) %}{% endfor %}<script type="application/ld+json">{{ {"@context":"https://schema.org","@graph":[
+{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":base},{"@type":"ListItem","position":2,"name":t.cat,"item":base+"/all-tools"},{"@type":"ListItem","position":3,"name":t.name,"item":base+"/"+t.slug}]},
+{"@type":"SoftwareApplication","name":t.name,"applicationCategory":"BusinessApplication","operatingSystem":"Web","description":t.desc,"url":base+"/"+t.slug,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
+{"@type":"FAQPage","mainEntity":faq_ld}]}|tojson }}</script>{% endblock %}
+{% block body %}<div class="w"><div class="bc"><a href="/">Home</a> › <a href="/all-tools">{{ t.cat }}</a> › {{ t.name }}</div>
+<div class="th"><h1>{{ t.name }}</h1><p>{{ t.desc }}</p></div>
+{% if not t.live %}<div class="box"><div class="err"><b>In development.</b> {{ t.tip }}</div></div>{% else %}
+<div class="box"><div class="drop" id="dz"><p><b>Drag &amp; drop {{ 'files' if t.multiple else 'a file' }} here</b></p><label class="btn" for="f" style="margin:0">Browse Files</label>
+<input id="f" type="file" accept="{{ t.accept }}" {{ 'multiple' if t.multiple }} hidden><p style="font-size:.85rem;color:#666">Supported: {{ t.accept }} · Max 50 MB</p></div>
+<ul class="fl" id="fl"></ul>
+{% for o in t.opts %}<label class="l">{{ o.label }}</label>{% if o.type=='select' %}<select name="{{ o.name }}">{% for v,l in o.choices %}<option value="{{ v }}" {{ 'selected' if v==o.default }}>{{ l }}</option>{% endfor %}</select>{% else %}<input type="{{ o.type }}" name="{{ o.name }}" value="{{ o.default }}" placeholder="{{ o.ph }}">{% endif %}{% endfor %}
+<div id="msg"></div><div class="pg" id="bar" hidden><i></i></div>
+<p><button class="btn" id="go" disabled>{{ t.name }}</button> <button class="btn s" id="rs" type="button" hidden>Start again</button></p>
+<p id="dl" hidden><a class="btn" id="dla" href="#">Download result</a></p></div>
+<script>
+let files=[];const $=i=>document.getElementById(i),dz=$('dz');
+const set=l=>{files=[...l];$('fl').innerHTML=files.map(f=>'<li>'+f.name.replace(/[<>&]/g,'')+' ('+(f.size/1048576).toFixed(2)+' MB)</li>').join('');$('go').disabled=!files.length};
+$('f').onchange=e=>set(e.target.files);dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');set(e.dataTransfer.files)};
+$('go').onclick=()=>{const fd=new FormData();files.forEach(f=>fd.append('files',f));document.querySelectorAll('.box [name]').forEach(i=>fd.append(i.name,i.value));
+$('msg').innerHTML='';$('bar').hidden=false;$('go').disabled=true;const x=new XMLHttpRequest(),b=$('bar').firstChild;x.open('POST','/api/{{ t.slug }}');
+x.upload.onprogress=e=>{if(e.lengthComputable)b.style.width=(e.loaded/e.total*60)+'%'};x.upload.onload=()=>{b.style.width='80%'};
+x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){r={error:'Unexpected server response.'}}b.style.width='100%';
+if(r.url){$('dla').href=r.url;$('dl').hidden=false;$('rs').hidden=false;$('msg').innerHTML='<div class="ok">Done! '+(r.size/1024).toFixed(0)+' KB</div>'}else{$('msg').innerHTML='<div class="err">'+(r.error||'Error')+'</div>';$('go').disabled=false;$('bar').hidden=true;$('rs').hidden=false}};
+x.onerror=()=>{$('msg').innerHTML='<div class="err">Network error. Please try again.</div>';$('go').disabled=false};x.send(fd)};
+$('rs').onclick=()=>location.reload();</script>{% endif %}
+<section class="box"><h2 class="big" style="font-size:1.5rem">About {{ t.name }}</h2><p>{{ c.intro }}</p>
+<h2 class="big" style="font-size:1.5rem">How to use {{ t.name }}</h2><ol>{% for s in c.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+<h2 class="big" style="font-size:1.5rem">Privacy</h2><p>Your files are processed in a private temporary folder and deleted automatically within 30 minutes. See our <a href="/privacy-policy" style="text-decoration:underline">Privacy Policy</a>.</p>
+<h2 class="big" style="font-size:1.5rem">FAQs</h2>{% for q,a in c.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</section>
+{% if rg %}<section class="box"><h2 class="big" style="font-size:1.5rem">Related guides</h2>{% for g in rg %}<p><a href="/guides/{{ g.slug }}" style="color:var(--cd);text-decoration:underline">{{ g.title }}</a></p>{% endfor %}</section>{% endif %}
+<section><h2 class="big" style="font-size:1.5rem">Related tools</h2>{{ cards(TOOLS.values()|selectattr('cat','equalto',t.cat)|rejectattr('slug','equalto',t.slug)|list|batch(4)|first) }}</section></div>{% endblock %}

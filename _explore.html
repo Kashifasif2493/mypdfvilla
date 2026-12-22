@@ -1,0 +1,9 @@
+{% from "_cards.html" import cards, svg %}
+<div class="bar2"><div><h2 class="big" style="margin-top:0" id="all">Explore all PDF tools</h2><p class="lead" style="margin:0">Find the right tool for every document task.</p></div>
+<label class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search tools…" aria-label="Search tools"></label></div>
+<div class="chips" id="chips"><button class="chip on" data-c="">All Tools</button>{% for c in CATS %}<button class="chip" data-c="{{ c }}">{{ svg(c,15) }}{{ c }}</button>{% endfor %}</div>
+{% for c in CATS %}<section class="grp" data-c="{{ c }}"><div class="gt"><i class="t{{ loop.index0 }}">{{ svg(c) }}</i>{{ c }}</div>{{ cards(TOOLS.values()|selectattr('cat','equalto',c)|list) }}</section>{% endfor %}
+<p id="none" class="lead" hidden>No tools match your search.</p>
+<script>(function(){let cat=new URLSearchParams(location.search).get('c')||'';const q=document.getElementById('q');
+function f(){const s=q.value.toLowerCase().trim();let n=0;document.querySelectorAll('.grp').forEach(g=>{let v=0;g.querySelectorAll('.card').forEach(c=>{const ok=(!cat||c.dataset.c===cat)&&(!s||c.dataset.n.includes(s));c.style.display=ok?'':'none';if(ok)v++});g.style.display=v?'':'none';n+=v});document.getElementById('none').hidden=n>0;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===cat))}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;f()});q.oninput=f;f();if(location.hash=='#q')q.focus()})();</script>
