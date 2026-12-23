@@ -6,7 +6,7 @@
 {"@type":"FAQPage","mainEntity":faq_ld}]}|tojson }}</script>{% endblock %}
 {% block body %}<div class="w"><div class="bc"><a href="/">Home</a> › <a href="/all-tools">{{ t.cat }}</a> › {{ t.name }}</div>
 <div class="th"><h1>{{ t.name }}</h1><p>{{ t.desc }}</p></div>
-{% if not t.live %}<div class="box"><div class="err"><b>In development.</b> {{ t.tip }}</div></div>{% else %}
+{% if not t.live %}<div class="box"><div class="err"><b>In development.</b> {{ t.tip }}</div></div>{% elif down %}<div class="box"><div class="err"><b>Temporarily unavailable.</b> {{ down }}</div></div>{% else %}
 <div class="box"><div class="drop" id="dz"><p><b>Drag &amp; drop {{ 'files' if t.multiple else 'a file' }} here</b></p><label class="btn" for="f" style="margin:0">Browse Files</label>
 <input id="f" type="file" accept="{{ t.accept }}" {{ 'multiple' if t.multiple }} hidden><p style="font-size:.85rem;color:#666">Supported: {{ t.accept }} · Max 50 MB</p></div>
 <ul class="fl" id="fl"></ul>
