@@ -17,7 +17,7 @@ R = [
 ("powerpoint-to-pdf","PowerPoint to PDF","Convert to PDF","Convert PPT and PPTX presentations to PDF.",".ppt,.pptx",False,[],T.office2pdf,"Fonts not installed on the server may be substituted."),
 ("jpg-to-pdf","JPG to PDF","Convert to PDF","Turn JPG or PNG images into a PDF.",".jpg,.jpeg,.png",True,[],T.images2pdf,"Images are added in the order uploaded, one per page."),
 ("html-to-pdf","HTML to PDF","Convert to PDF","Convert an HTML file to PDF.",".html,.htm",False,[],T.html2pdf,"Upload a self-contained HTML file; external resources are not fetched."),
-("pdf-to-word","PDF to Word","Convert from PDF","Convert PDF to an editable DOCX file.",PDF,False,[],T.pdf2word,"Works best on text-based PDFs. Scanned PDFs should be OCR'd first."),
+("pdf-to-word","PDF to Word","Convert from PDF","Convert PDF to an editable DOCX file.",PDF,False,[],T.pdf2word,"Text PDFs keep layout, tables and images. Scanned PDFs and Urdu PDFs with broken text are rebuilt from OCR text (plain paragraphs, no layout)."),
 ("pdf-to-excel","PDF to Excel","Convert from PDF","Extract detected tables into an XLSX file.",PDF,False,[],T.tables2xlsx,"Only tables with detectable structure are converted."),
 ("pdf-to-powerpoint","PDF to PowerPoint","Convert from PDF","Convert each PDF page into a PPTX slide.",PDF,False,[],T.pdf2ppt,"Slides contain page images (not editable text)."),
 ("pdf-to-jpg","PDF to JPG","Convert from PDF","Convert PDF pages to JPG images.",PDF,False,[O("dpi","Quality (DPI)","select","150",[("100","100 – small"),("150","150 – standard"),("300","300 – high")])],T.pdf2img("jpg"),"You receive a ZIP containing one image per page."),
@@ -53,3 +53,6 @@ R = [
 TOOLS = {r[0]: dict(slug=r[0], name=r[1], cat=r[2], desc=r[3], accept=r[4], multiple=r[5], opts=r[6], fn=r[7], tip=r[8], live=r[7] is not None) for r in R}
 CATS = list(dict.fromkeys(t["cat"] for t in TOOLS.values()))
 POPULAR = ["merge-pdf","compress-pdf","pdf-to-word","word-to-pdf","split-pdf","pdf-to-jpg","sign-pdf","pdf-to-inpage"]
+
+REQ = {"word-to-pdf":"soffice","excel-to-pdf":"soffice","powerpoint-to-pdf":"soffice","html-to-pdf":"soffice","pdf-to-pdfa":"gs","ocr-pdf":"ocr","translate-pdf":"ai","chat-with-pdf":"ai","summarize-pdf":"ai"}
+for _s, _r in REQ.items(): TOOLS[_s]["req"] = _r

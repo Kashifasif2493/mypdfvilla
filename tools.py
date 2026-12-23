@@ -3,6 +3,17 @@ import fitz
 
 class ToolError(Exception): pass
 
+def _num(o, key, default, lo, hi, label):
+    try: v = float(o.get(key, default))
+    except (TypeError, ValueError): raise ToolError(f"{label} must be a number.")
+    if not lo <= v <= hi: raise ToolError(f"{label} must be between {lo:g} and {hi:g}.")
+    return v
+
+def _choice(o, key, default, allowed, label):
+    v = o.get(key, default)
+    if v not in allowed: raise ToolError(f"Invalid {label}.")
+    return v
+
 def parse_pages(spec, n):
     if not spec or not spec.strip(): return list(range(n))
     out = []
@@ -48,7 +59,8 @@ def _soffice(src, od, fmt="pdf"):
     res = os.path.splitext(os.path.basename(src))[0] + ".pdf"
     p = _out(od, res)
     if not os.path.exists(p): raise ToolError("Conversion produced no output.")
-    return p
+    final = _out(od, "converted.pdf"); os.replace(p, final)
+    return final
 
 # ---------- Organize ----------
 def merge(f, o, od):
@@ -67,14 +79,14 @@ def split(f, o, od):
     d.close(); return _zip(od, "split.zip", files)
 
 def compress(f, o, od):
-    d = _open(f[0]); lvl = o.get("level", "medium")
+    d = _open(f[0]); lvl = _choice(o, "level", "medium", ("low", "medium", "high"), "compression level")
     if lvl != "low":
         try: d.rewrite_images(dpi_threshold=150 if lvl == "medium" else 100, dpi_target=110 if lvl == "medium" else 72, quality=70 if lvl == "medium" else 45)
         except Exception: pass
     p = _out(od, "compressed.pdf"); d.save(p, garbage=4, deflate=True, clean=True); d.close(); return p
 
 def rotate(f, o, od):
-    d = _open(f[0]); a = int(o.get("angle", 90))
+    a = int(_choice(o, "angle", "90", ("90", "180", "270"), "rotation angle")); d = _open(f[0])
     for i in parse_pages(o.get("pages", ""), len(d)): d[i].set_rotation((d[i].rotation + a) % 360)
     return _save(d, od, "rotated.pdf")
 
@@ -119,7 +131,7 @@ def add_images(f, o, od):
 # ---------- From PDF ----------
 def pdf2img(fmt):
     def fn(f, o, od):
-        d = _open(f[0]); dpi = int(o.get("dpi", 150)); files = []
+        dpi = int(_choice(o, "dpi", "150", ("72", "100", "150", "200", "300"), "quality (DPI)")); d = _open(f[0]); files = []
         for i, pg in enumerate(d, 1):
             pth = _out(od, f"page_{i}.{fmt}"); pg.get_pixmap(dpi=dpi).save(pth); files.append(pth)
         d.close(); return _zip(od, f"pdf_to_{fmt}.zip", files)
@@ -173,9 +185,30 @@ def inpage(f, o, od):
     open(a, "w", encoding="utf-8").write("\n\n".join(paras)); open(b, "w", encoding="ascii").write("\n".join(rtf))
     return _zip(od, "pdf_to_inpage.zip", [a, b])
 
+def _text_docx(d, od, ocr_mode):
+    import docx
+    from docx.oxml import OxmlElement
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    doc = docx.Document()
+    for i, pg in enumerate(d):
+        text = _page_text(pg, ocr_mode)
+        for para in [re.sub(r"\s*\n\s*", " ", x).strip() for x in re.split(r"\n\s*\n", text) if x.strip()]:
+            p = doc.add_paragraph(); r = p.add_run(para)
+            if re.search(r"[\u0600-\u06FF]", para):
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+                p._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+                r._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
+        if i < len(d) - 1: doc.add_page_break()
+    p = _out(od, "converted.docx"); doc.save(p); return p
+
 def pdf2word(f, o, od):
     from pdf2docx import Converter
-    _open(f[0]).close(); p = _out(od, "converted.docx"); c = Converter(f[0])
+    d = _open(f[0]); whole = " ".join(pg.get_text() for pg in d)
+    scanned, garbled = not whole.strip(), _mangled(whole)
+    if scanned or garbled:
+        # scanned or Urdu with broken text mapping: rebuild from OCR/clean text (layout is simplified)
+        r = _text_docx(d, od, "ocr" if ocr_ready() else "auto"); d.close(); return r
+    d.close(); p = _out(od, "converted.docx"); c = Converter(f[0])
     try: c.convert(p)
     finally: c.close()
     return p
@@ -258,7 +291,7 @@ def repair(f, o, od):
     return _save(d, od, "repaired.pdf", clean=True)
 
 def crop(f, o, od):
-    d = _open(f[0]); m = float(o.get("margin", 20))
+    m = _num(o, "margin", 20, 0, 300, "Margin"); d = _open(f[0])
     for pg in d:
         r = pg.rect; pg.set_cropbox(fitz.Rect(r.x0 + m, r.y0 + m, r.x1 - m, r.y1 - m))
     return _save(d, od, "cropped.pdf")
@@ -290,7 +323,7 @@ def grayscale(f, o, od):
 
 SIZES = {"a4": (595, 842), "a3": (842, 1191), "letter": (612, 792), "legal": (612, 1008)}
 def resize(f, o, od):
-    d = _open(f[0]); w, h = SIZES[o.get("size", "a4")]; out = fitz.open()
+    size = _choice(o, "size", "a4", tuple(SIZES), "page size"); d = _open(f[0]); w, h = SIZES[size]; out = fitz.open()
     for pg in d:
         np = out.new_page(width=w, height=h); np.show_pdf_page(np.rect, d, pg.number, keep_proportion=True)
     return _save(out, od, "resized.pdf")
@@ -332,7 +365,7 @@ def _stamp(f, o, od, name, italic):
     if not f[0].lower().endswith(".pdf"): raise ToolError("Please upload the PDF first, then the optional image.")
     d = _open(f[0]); img = f[1] if len(f) > 1 else None; txt = (o.get("text") or "").strip()
     if not img and not txt: raise ToolError("Enter text or upload an image.")
-    size = float(o.get("size", 22 if italic else 14)); col = {"black": (0, 0, 0), "blue": (0, 0.2, 0.7), "red": (0.8, 0, 0)}[o.get("color", "black")]
+    size = _num(o, "size", 22 if italic else 14, 6, 120, "Font size"); col = {"black": (0, 0, 0), "blue": (0, 0.2, 0.7), "red": (0.8, 0, 0)}[_choice(o, "color", "black", ("black", "blue", "red"), "colour")]
     for i in _targets(o.get("page"), len(d)):
         pg = d[i]; pos = o.get("pos", "br")
         if img:
@@ -357,12 +390,17 @@ def pdfa(f, o, od):
 
 # ---------- AI tools (need ANTHROPIC_API_KEY) ----------
 def _ai(system, user, max_tokens=2000):
-    import json, urllib.request
+    import json, urllib.request, urllib.error
     key = os.getenv("ANTHROPIC_API_KEY")
     if not key: raise ToolError("AI features are not configured (set ANTHROPIC_API_KEY on the server).")
     body = json.dumps({"model": os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"), "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": user}]}).encode()
     rq = urllib.request.Request("https://api.anthropic.com/v1/messages", body, {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
     try: r = json.load(urllib.request.urlopen(rq, timeout=90))
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403): raise ToolError("The AI service rejected the server's API key. The site owner must check ANTHROPIC_API_KEY.")
+        if e.code == 404: raise ToolError("The configured AI model is not available. The site owner must check ANTHROPIC_MODEL.")
+        if e.code == 429: raise ToolError("The AI service is busy. Please try again in a minute.")
+        raise ToolError("The AI service returned an error. Please try again later.")
     except Exception: raise ToolError("The AI service did not respond. Please try again.")
     return "".join(b.get("text", "") for b in r.get("content", []))
 
